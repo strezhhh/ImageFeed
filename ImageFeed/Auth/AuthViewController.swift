@@ -25,29 +25,24 @@ final class AuthViewController: UIViewController {
     // MARK: - Override Methods
     
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-        guard
-            segue.identifier == showWebViewSegueIdentifier,
-            let destination = segue.destination as? WebViewViewControllerProtocol
-                else {
-            Applogger.error("Ошибка перехода по seque: showWebViewSegueIdentifier")
-            assertionFailure("AuthViewController.prepare: Ошибка перехода по seque: showWebViewSegueIdentifier")
-            return
+        if segue.identifier == showWebViewSegueIdentifier {
+            guard let webViewViewController = segue.destination as? WebViewViewControllerProtocol
+                    else {
+                Applogger.error("Ошибка перехода по seque: showWebViewSegueIdentifier")
+                assertionFailure("AuthViewController.prepare: Ошибка перехода по seque: showWebViewSegueIdentifier")
+                return
+            }
+            let webViewPresenter = WebViewPresenter()
+            webViewViewController.presenter = webViewPresenter
+            webViewPresenter.view = webViewViewController
+            webViewViewController.didSetDelegate(self)
+        } else {
+            super.prepare(for: segue, sender: sender)
         }
-        setYourselfAsDelegate(to: destination)
     }
     
     deinit {
         print("\(self) уничтожен")
-    }
-    
-    // MARK: - Private Methods
-    
-    // Метод назначения делегата
-    private func setYourselfAsDelegate(to destination: WebViewViewControllerProtocol?) {
-        guard let delegator = destination else {
-            return
-        }
-        delegator.didSetDelegate(self)
     }
     
 }

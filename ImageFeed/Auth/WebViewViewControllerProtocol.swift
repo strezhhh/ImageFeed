@@ -8,8 +8,16 @@
 import Foundation
 import WebKit
 
-protocol WebViewViewControllerProtocol {
+protocol WebViewViewControllerProtocol: AnyObject {
+
+    var presenter: WebViewPresenterProtocol? { get set }
     
     func didSetDelegate(_ delegate: WebViewViewControllerDelegate?)
+    
+    func load(request: URLRequest)
+    
+    func setProgressValue(_ newValue: Float)
+    
+    func setProgressHidden(_ isHidden: Bool)
     
 }
