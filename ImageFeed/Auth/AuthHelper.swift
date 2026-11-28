@@ -18,4 +18,16 @@ final class AuthHelper: AuthHelperProtocol {
     init(authConfiguration: AuthConfiguration = .standard) {
         self.authConfiguration = authConfiguration
     }
+    
+    // MARK: -
+    
+    func authRequest() -> URLRequest? {
+        
+        return nil
+    }
+    
+    func code(from url: URL) -> String? {
+        
+        return nil
+    }
 }
