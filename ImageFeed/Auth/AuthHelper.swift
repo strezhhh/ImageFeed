@@ -10,17 +10,17 @@ import Logging
 
 final class AuthHelper: AuthHelperProtocol {
     
-    // MARK: -
+    // MARK: - Private Properties
     
     private let authConfiguration: AuthConfiguration
 
-    // MARK: -
+    // MARK: - Inicialization
     
     init(authConfiguration: AuthConfiguration = .standard) {
         self.authConfiguration = authConfiguration
     }
     
-    // MARK: -
+    // MARK: - Methods
     
     func authRequest() -> URLRequest? {
         guard let url = authURL() else {
@@ -44,7 +44,7 @@ final class AuthHelper: AuthHelperProtocol {
         }
     }
     
-    // MARK: -
+    // MARK: - Private Methods
     
     private func authURL() -> URL? {
         guard var urlComponents = URLComponents(string: authConfiguration.authURLString) else {
