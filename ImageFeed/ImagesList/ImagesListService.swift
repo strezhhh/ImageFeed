@@ -21,12 +21,15 @@ final class ImagesListService {
     private var session: URLSession
     private var taskForNextPage: URLSessionTask?
     private var taskForLike: URLSessionTask?
+    private var apiConfiguration: APIConfiguration
     
-    // MARK: - Lifecycle
+    // MARK: - Initialization
+
     init () {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 10
         self.session = URLSession(configuration: configuration)
+        self.apiConfiguration = APIConfiguration.standard
     }
     
     // MARK: - Methods
@@ -129,22 +132,22 @@ final class ImagesListService {
     
     private func makeRequestNextPages(for nextPage: Int, bearer token: String) -> URLRequest? {
         guard
-            var urlComponents = URLComponents(string: ConstantsValue.getRequestPhotosNextPages)
+            var urlComponents = URLComponents(string: apiConfiguration.defaultBaseURLString + apiConfiguration.photosPath)
                 else {
-            Applogger.error("ошибка создания URLComponents из строки:  \(ConstantsValue.getRequestPhotosNextPages)")
-            assertionFailure("ImagesListService.makeRequestPhotosNextPages: ошибка создания URLComponents из строки:  \(ConstantsValue.getRequestPhotosNextPages)")
+            Applogger.error("ошибка создания URLComponents из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.photosPath)")
+            assertionFailure("ImagesListService.makeRequestPhotosNextPages: ошибка создания URLComponents из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.photosPath)")
             return nil
         }
         urlComponents.queryItems = [
-            URLQueryItem(name: ConstantsName.page, value: "\(nextPage)"),
-            URLQueryItem(name: ConstantsName.perPage, value: "\(ConstantsValue.defaultPerPage)")
+            URLQueryItem(name: RequestParameterKey.page, value: "\(nextPage)"),
+            URLQueryItem(name: RequestParameterKey.perPage, value: "\(apiConfiguration.defaultPerPage)")
         ]
         guard let URLNextPages = urlComponents.url else {
             Applogger.error("ошибка создания URL из urlComponents")
             return nil
         }
         var request = URLRequest(url: URLNextPages)
-        request.httpMethod = ConstantsValue.requestMethodGET
+        request.httpMethod = HTTPMethod.get
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") // ЭТО НАДО ????
         
         return request
@@ -153,17 +156,17 @@ final class ImagesListService {
     
     private func makeRequestLike(id: String, bearer token: String, like: Bool) -> URLRequest? {
         guard
-            let url = URL(string: ConstantsValue.getRequestIsLike(photoID: id))
+            let url = URL(string: apiConfiguration.likePhotoPath(photoID: id))
                 else {
-            Applogger.error("ошибка создания URL из строки:  \(ConstantsValue.getRequestIsLike(photoID: id))")
+            Applogger.error("ошибка создания URL из строки:  \(apiConfiguration.likePhotoPath(photoID: id))")
             return nil
         }
         var request = URLRequest(url: url)
         if like {
-            request.httpMethod = ConstantsValue.requestMethodPost
+            request.httpMethod = HTTPMethod.post
         }
         else {
-            request.httpMethod = ConstantsValue.requestMethodDelete
+            request.httpMethod =  HTTPMethod.delete
         }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         

@@ -13,6 +13,12 @@ import WebKit
 final class WebViewPresenter {
 
     weak var view: WebViewViewControllerProtocol?
+    
+    private let authConfiguration: AuthConfiguration
+
+    init(authConfiguration: AuthConfiguration) {
+        self.authConfiguration = authConfiguration
+    }
 
 }
 
@@ -21,15 +27,15 @@ final class WebViewPresenter {
 extension WebViewPresenter: WebViewPresenterProtocol {
     
     func viewDidLoad() {
-        guard var urlComponents = URLComponents(string: ConstantsValue.unsplashAuthorizeURLString) else {
-            Applogger.error("ошибка создания URLComponents из строки: \(ConstantsValue.unsplashAuthorizeURLString)")
+        guard var urlComponents = URLComponents(string: authConfiguration.authURLString) else {
+            Applogger.error("ошибка создания URLComponents из строки: \(authConfiguration.authURLString)")
             return
         }
         urlComponents.queryItems = [
-            URLQueryItem(name: ConstantsName.clientID, value: ConstantsValue.accessKey),
-            URLQueryItem(name: ConstantsName.redirectURI, value: ConstantsValue.redirectURI),
-            URLQueryItem(name: ConstantsName.responseType, value: ConstantsName.codeString),
-            URLQueryItem(name: ConstantsName.scope, value: ConstantsValue.accessScope)
+            URLQueryItem(name: RequestParameterKey.clientID, value: authConfiguration.accessKey),
+            URLQueryItem(name: RequestParameterKey.redirectURI, value: authConfiguration.redirectURI),
+            URLQueryItem(name: RequestParameterKey.responseType, value: authConfiguration.codeString),
+            URLQueryItem(name: RequestParameterKey.scope, value: authConfiguration.accessScope)
         ]
         guard let url = urlComponents.url else {
             Applogger.error("ошибка создания url из urlComponents")
@@ -62,9 +68,9 @@ extension WebViewPresenter: WebViewPresenterProtocol {
     func code(from url: URL) -> String? {
         if
             let urlComponents = URLComponents(string: url.absoluteString),
-            urlComponents.path == ConstantsValue.oauthAuthorizeNative,
+            urlComponents.path == authConfiguration.authNativeString,
             let items = urlComponents.queryItems,
-            let codeItem = items.first(where: {$0.name == ConstantsName.codeString} )
+            let codeItem = items.first(where: {$0.name == authConfiguration.codeString} )
         {
             return codeItem.value
         } else {

@@ -8,20 +8,6 @@
 import Foundation
 import Logging
 
-struct UserResult: Codable {
-    let profileImage: ProfileImage
-    private enum CodingKeys: String, CodingKey {
-        case profileImage = "profile_image"
-    }
-}
-
-struct ProfileImage: Codable {
-    let small: String
-    let medium: String
-    let large: String
-}
-
-
 final class ProfileImageService {
     
     // MARK: - Shared Properties
@@ -36,6 +22,7 @@ final class ProfileImageService {
     
     private var session: URLSession
     private var task: URLSessionTask?
+    private var apiConfiguration : APIConfiguration
     
     // MARK: - Initialization
     
@@ -43,6 +30,7 @@ final class ProfileImageService {
         let conf = URLSessionConfiguration.default
         conf.timeoutIntervalForRequest = 10
         self.session = URLSession(configuration: conf)
+        self.apiConfiguration = APIConfiguration.standard
     }
     
     // MARK: - Methods
@@ -96,14 +84,14 @@ final class ProfileImageService {
     
     private func makeRequestProfileImage(_ username: String, bearer token: String) -> URLRequest? {
         guard
-            let url = URL(string: "\(ConstantsValue.getRequestProfileImage)\(username)")
+            let url = URL(string: "\(apiConfiguration.defaultBaseURLString + apiConfiguration.profileImagePath)\(username)")
                 else {
-            Applogger.error("ошибка создания url из строки:  \(ConstantsValue.getRequestProfileImage)")
-            assertionFailure("ProfileService.makeRequestProfileImage: ошибка создания url из строки:  \(ConstantsValue.getRequestProfileImage)")
+            Applogger.error("ошибка создания url из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.profileImagePath)")
+            assertionFailure("ProfileService.makeRequestProfileImage: ошибка создания url из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.profileImagePath)")
             return nil
         }
         var request = URLRequest(url: url)
-        request.httpMethod = ConstantsValue.requestMethodGET
+        request.httpMethod = HTTPMethod.get
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return request
     }
