@@ -32,7 +32,8 @@ final class AuthViewController: UIViewController {
                 assertionFailure("AuthViewController.prepare: Ошибка перехода по seque: showWebViewSegueIdentifier")
                 return
             }
-            let webViewPresenter = WebViewPresenter(authConfiguration: AuthConfiguration.standard)
+            let authHelper = AuthHelper()
+            let webViewPresenter = WebViewPresenter(authHelper: authHelper)
             webViewViewController.presenter = webViewPresenter
             webViewPresenter.view = webViewViewController
             webViewViewController.didSetDelegate(self)

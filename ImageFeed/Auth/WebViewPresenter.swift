@@ -12,12 +12,20 @@ import WebKit
 
 final class WebViewPresenter {
 
+    // MARK: - Properties
+    
     weak var view: WebViewViewControllerProtocol?
     
-    private let authConfiguration: AuthConfiguration
+    // MARK: - Private Properties
+    
+    private let authHelper: AuthHelperProtocol
 
-    init(authConfiguration: AuthConfiguration) {
-        self.authConfiguration = authConfiguration
+    // MARK: - Initialization
+    
+    init(
+        authHelper: AuthHelperProtocol
+    ) {
+        self.authHelper = authHelper
     }
 
 }
@@ -27,21 +35,10 @@ final class WebViewPresenter {
 extension WebViewPresenter: WebViewPresenterProtocol {
     
     func viewDidLoad() {
-        guard var urlComponents = URLComponents(string: authConfiguration.authURLString) else {
-            Applogger.error("ошибка создания URLComponents из строки: \(authConfiguration.authURLString)")
+        guard let request = authHelper.authRequest() else {
+            Applogger.error("ошибка создания request")
             return
         }
-        urlComponents.queryItems = [
-            URLQueryItem(name: RequestParameterKey.clientID, value: authConfiguration.accessKey),
-            URLQueryItem(name: RequestParameterKey.redirectURI, value: authConfiguration.redirectURI),
-            URLQueryItem(name: RequestParameterKey.responseType, value: authConfiguration.codeString),
-            URLQueryItem(name: RequestParameterKey.scope, value: authConfiguration.accessScope)
-        ]
-        guard let url = urlComponents.url else {
-            Applogger.error("ошибка создания url из urlComponents")
-            return
-        }
-        let request = URLRequest(url: url)
         guard let view else {
             Applogger.error("ошибка создания view")
             return
@@ -66,16 +63,7 @@ extension WebViewPresenter: WebViewPresenterProtocol {
     
     // Метод возвращает код авторизации, если он получен
     func code(from url: URL) -> String? {
-        if
-            let urlComponents = URLComponents(string: url.absoluteString),
-            urlComponents.path == authConfiguration.authNativeString,
-            let items = urlComponents.queryItems,
-            let codeItem = items.first(where: {$0.name == authConfiguration.codeString} )
-        {
-            return codeItem.value
-        } else {
-            return nil
-        }
+        authHelper.code(from: url)
     }
     
 }
