@@ -16,19 +16,22 @@ final class OAuth2Service {
     
     // MARK: - Private Properties
     
-    private var session = URLSession.shared
+    private var session: URLSession
     private var task: URLSessionTask?
     private var lastCode: String?
     private let authConfiguration: AuthConfiguration
-    private var apiConfiguration: APIConfiguration
+    private let apiConfiguration: APIConfiguration
     
     // MARK: - Initialization
-    private init() {
+    private init(
+        authConfiguration: AuthConfiguration = .standard,
+        apiConfiguration: APIConfiguration = .standard
+    ) {
         let conf = URLSessionConfiguration.default
         conf.timeoutIntervalForRequest = 10
         self.session = URLSession(configuration: conf)
-        authConfiguration = AuthConfiguration.standard
-        apiConfiguration = APIConfiguration.standard
+        self.authConfiguration = authConfiguration
+        self.apiConfiguration = apiConfiguration
     }
     
     // MARK: - Methods
