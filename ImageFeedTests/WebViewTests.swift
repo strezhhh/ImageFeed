@@ -20,7 +20,6 @@ final class WebViewTests: XCTestCase {
         presenter.view = viewController
         
         // When
-        
         _ = viewController.view
         let viewDidLoadCalled = presenter.viewDidLoadCalled
         
@@ -32,7 +31,6 @@ final class WebViewTests: XCTestCase {
     func testPresenterCallsLoadRequest() {
         
         // Given
-        
         // Создаем WebViewViewController-дублер
         let viewController = WebViewViewControllerSpy()
         
@@ -46,18 +44,58 @@ final class WebViewTests: XCTestCase {
         viewController.presenter = presenter
         presenter.view = viewController
         
-        
-
         // When
-        
         // После вызова viewDidLoad() презентер должен вызвать 
         presenter.viewDidLoad()
                 
-        
         // What
         XCTAssertTrue(viewController.loadDidLoaded)
 
-        
     }
+    
+    func testAuthHelperAuthURL() {
+        
+        // given
+        let configuration = AuthConfiguration.standard
+        let authHelper = AuthHelper(authConfiguration: configuration)
+        
+        // when
+        let url = authHelper.authURL()
+        
+        guard let urlString = url?.absoluteString else {
+            XCTFail("Auth URL is nil")
+            return
+        }
+        
+        // what
+        XCTAssertTrue(urlString.contains(configuration.authURLString))
+        XCTAssertTrue(urlString.contains(configuration.accessKey))
+        XCTAssertTrue(urlString.contains(configuration.redirectURI))
+        XCTAssertTrue(urlString.contains(configuration.codeString))
+        XCTAssertTrue(urlString.contains(configuration.accessScope))
+    }
+    
+    func testCodeFromURL() {
+        // given
+//        let configuration = AuthConfiguration.standard
+//        let authHelper = AuthHelper(authConfiguration: configuration)
+        
+        let authHelper = AuthHelper()
+        
+        let urlString = "https://unsplash.com/oauth/authorize/native"
+        var urlComponents = URLComponents(string: urlString)!
+        urlComponents.queryItems = [
+            URLQueryItem(name: "code", value: "test code")
+        ]
+        let url = urlComponents.url!
+        
+        // when
+        let code = authHelper.code(from: url)
+        
+        // what
+        XCTAssertEqual(code, "test code")
+    }
+    
+    
     
 }

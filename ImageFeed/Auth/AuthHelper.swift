@@ -13,7 +13,7 @@ final class AuthHelper: AuthHelperProtocol {
     // MARK: - Private Properties
     
     private let authConfiguration: AuthConfiguration
-
+    
     // MARK: - Inicialization
     
     init(authConfiguration: AuthConfiguration = .standard) {
@@ -44,9 +44,7 @@ final class AuthHelper: AuthHelperProtocol {
         }
     }
     
-    // MARK: - Private Methods
-    
-    private func authURL() -> URL? {
+    func authURL() -> URL? {
         guard var urlComponents = URLComponents(string: authConfiguration.authURLString) else {
             Applogger.error("ошибка создания URLComponents из строки: \(authConfiguration.authURLString)")
             return nil
@@ -61,7 +59,7 @@ final class AuthHelper: AuthHelperProtocol {
             Applogger.error("ошибка создания url из urlComponents")
             return nil
         }
-            return url
-        }
+        return url
+    }
     
 }
