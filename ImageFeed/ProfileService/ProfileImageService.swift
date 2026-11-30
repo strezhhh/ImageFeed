@@ -69,8 +69,8 @@ final class ProfileImageService {
                 NotificationCenter.default
                     .post(
                         name: ProfileImageService.didChangeNotification,
-                        object: self,
-                        userInfo: ["URL": profileImageURL])
+                        object: self
+                        )
             case .failure(let error):
                 Applogger.error("ошибка получения URL аватара профиля", error)
                 completion(.failure(error))

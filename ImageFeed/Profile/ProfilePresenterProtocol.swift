@@ -17,17 +17,9 @@ protocol ProfilePresenterProtocol: AnyObject {
     
     func didCancelLogout()
     
+    func didSetupUI()
     
+    func didUpdatedURLAvatar()
     
 }
 
-
-protocol ProfileViewControllerProtocol: AnyObject {
-    
-    var presenter: ProfilePresenterProtocol? { get }
-    
-    
-    
-    func NeedCallAlert()
-    
-}

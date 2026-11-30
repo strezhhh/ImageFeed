@@ -5,7 +5,8 @@
 //  Created by Pavel Strezh on 30.11.2026.
 //
 
-import Foundation
+import UIKit
+import Logging
 
 final class ProfilePresenter {
     
@@ -17,51 +18,58 @@ final class ProfilePresenter {
     private let logoutService = ProfileLogoutService.shared
     private let imageService = ProfileImageService.shared
     private let profileService = ProfileService.shared
-   
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        setupObserver()
 
-    }
-    
-    func didTapLogoutButton() {
-        guard let view else {
-            return
-        }
-        view.
-    }
-
-    // Подписываемся на нотификацию
-    private func setupObserver () {
-        profileImageServiceObserver = NotificationCenter.default
-            .addObserver(
-                forName: ProfileImageService.didChangeNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self else { return }
-                self.updateAvatar()
-            }
-    }
-    
-    
-    
-    
 }
 
 
 extension ProfilePresenter: ProfilePresenterProtocol {
     
-    func didTapLogoutButton()
+    func didTapLogoutButton() {
+        guard let view else {
+            return
+        }
+        view.NeedCallAlert()
+    }
     
+    // ГОТОВ!!!
     func didConfirmLogout() {
         logoutService.logout()
         //tabBarController?.selectedIndex = 0
     }
     
+    // ГОТОВ!!!
     func didCancelLogout() {
         
     }
     
+    // запрашиваем актуальные поля для профиля
+    // Подготавливаем модель
+    //  передаем вьюхе
+    func didSetupUI() {
+        guard let profile = ProfileService.shared.profile else {
+            Applogger.error("переменная ProfileService.shared.profile пустая")
+            return
+        }
+        guard let view else {
+            return
+        }
+        view.setupProfileDetails(profile: profile)
+        didUpdatedURLAvatar()
+    }
+    
+    // ГОТОВ!!!
+    func didUpdatedURLAvatar() {
+        guard
+            let urlString = imageService.avatarURL,
+            let url = URL(string: urlString)
+        else {
+            Applogger.error("ошибка создания URL из строки: imageService.avatarURL")
+            return
+        }
+        guard let view else {
+            return
+        }
+        view.updateAvatar(url: url)
+    }
     
 }

@@ -13,7 +13,7 @@ final class ProfileViewController: UIViewController {
     
     // MARK: - Properties
 
-    let presenter: ProfilePresenterProtocol?
+    var presenter: ProfilePresenterProtocol?
     
     // MARK: - Private Properties
     
@@ -21,6 +21,7 @@ final class ProfileViewController: UIViewController {
     private let avatarDefaultImageIdentifier = "person.crop.circle.fill"
     private let exitIconIdentifier = "iconExit"
     private let backgroungColor = "YP Black"
+    private let placeholderName = "tab_profile_active"
     
     private var avatarImageView: UIImageView?
     private var nameLabel: UILabel?
@@ -29,7 +30,7 @@ final class ProfileViewController: UIViewController {
     private var bioLabel: UILabel?
     
     // обсервер "нового" API на блоках
-    //private var profileImageServiceObserver: NSObjectProtocol?
+    private var profileImageServiceObserver: NSObjectProtocol?
     
     //private var profileLogoutService = ProfileLogoutService.shared
     private let alertPresenter = AlertPresenter.shared
@@ -38,10 +39,9 @@ final class ProfileViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        setupObserver()
         initPresenter()
         setupUI()
-        setupObserver()
-
     }
     
     deinit {
@@ -52,11 +52,14 @@ final class ProfileViewController: UIViewController {
     
     private func setupUI() {
         setupAvatar()
+        setupNameLabel()
+        setupUsernameLabel()
+        setupBioLabel()
         setupBackgroundColor()
         setupExitButton()
-        setupProfileDetails()
+        self.presenter?.didSetupUI()
     }
-    
+        
     // создает презентер и добавляет зависимость
     private func initPresenter() {
         presenter = ProfilePresenter()
@@ -81,25 +84,23 @@ final class ProfileViewController: UIViewController {
             })
     }
     
-    // Вьюха решает
     // Метод присвоит нужный цвет экрану профиля
     private func setupBackgroundColor() {
         view.backgroundColor = UIColor(named: backgroungColor)
     }
     
-//    // Кто решает что делать после получения уведмл? Презентер!
-//    // Присваиваем обсервер, возвращаемый функцией addObserver
-//    private func setupObserver () {
-//        profileImageServiceObserver = NotificationCenter.default
-//            .addObserver(
-//                forName: ProfileImageService.didChangeNotification,
-//                object: nil,
-//                queue: .main
-//            ) { [weak self] _ in
-//                guard let self else { return }
-//                self.updateAvatar()
-//            }
-//    }
+    // Подписывается на обновления
+    private func setupObserver() {
+        profileImageServiceObserver = NotificationCenter.default
+            .addObserver(
+                forName: ProfileImageService.didChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.presenter?.didUpdatedURLAvatar()
+            }
+    }
     
     // Метод создает аватарку
     private func setupAvatar() {
@@ -114,48 +115,19 @@ final class ProfileViewController: UIViewController {
         avatarImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 32).isActive = true
         avatarImageView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16).isActive = true
         avatarImageView.layer.cornerRadius = 35
-        avatarImageView.image = 
-        updateAvatar()
-    }
-    
-    // Метод обновляет аватарку
-    private func updateAvatar() {
-        guard
-            let avatarImageView,
-            let profileImageURL = ProfileImageService.shared.avatarURL,
-            let avatarUrl = URL(string: profileImageURL)
-                else {
-            Applogger.error("ошибка обновления аватарки")
-            return
-        }
-        let processor = RoundCornerImageProcessor(cornerRadius: avatarImageView.layer.cornerRadius)
-        avatarImageView.kf.indicatorType = .activity
-        avatarImageView.kf.setImage(with: avatarUrl,
-                                    placeholder: UIImage(systemName: avatarDefaultImageIdentifier),
-                                    options: [
-                                        .processor(processor)
-                                    ])
-    }
-    
-    private func setupProfileDetails() {
-        guard let profile = ProfileService.shared.profile else {
-            Applogger.error("переменная ProfileService.shared.profile пустая")
-            return
-        }
-        setupNameLabel(profile.name)
-        setupUsernameLabel(profile.loginName)
-        setupBioLabel(profile.bio ?? "")
+//        let placeholderImage = UIImage(systemName: placeholderName)
+//        avatarImageView.image = placeholderImage
     }
     
     // Метод установит Имя пользователя
-    private func setupNameLabel(_ name: String) {
+    private func setupNameLabel() {
         nameLabel = UILabel()
         guard let nameLabel else { return }
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(nameLabel)
         let style = Fonts.nameFontSF23Regular
         nameLabel.attributedText = NSAttributedString(
-            string: name,
+            string: "Имя",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -188,14 +160,14 @@ final class ProfileViewController: UIViewController {
     }
     
     // Метод установит лейбл юзернейм
-    private func setupUsernameLabel(_ username: String) {
+    private func setupUsernameLabel() {
         usernameLabel = UILabel()
         guard let usernameLabel else { return }
         usernameLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(usernameLabel)
         let style = Fonts.usernameFontSF13RegularYPWhite50
         usernameLabel.attributedText = NSAttributedString(
-            string: username,
+            string: "Юзернейм",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -210,14 +182,14 @@ final class ProfileViewController: UIViewController {
     }
     
     // Метод установит лейбл статуса
-    private func setupBioLabel(_ bio: String) {
+    private func setupBioLabel() {
         bioLabel = UILabel()
         guard let bioLabel else { return }
         bioLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bioLabel)
         let style = Fonts.bioFontSF13RegularYPWhite
         bioLabel.attributedText = NSAttributedString(
-            string: bio,
+            string: "Био",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -233,10 +205,9 @@ final class ProfileViewController: UIViewController {
     
     // Метод выхода из профиля пользователя
     @objc
-    private func didTapButton() {
-        //showAlert()
-        // сюда добавлем метод из протокола презентера
-        presenter.
+    private func didTapButton() { //[weak self] _ in
+        //guard let self else { return }
+        self.presenter?.didTapLogoutButton()
     }
     
 }
@@ -248,6 +219,29 @@ extension ProfileViewController: ProfileViewControllerProtocol {
     // вызовет алерту
     func NeedCallAlert() {
         showAlert()
+    }
+    
+    // Метод загрузит актуальную аватарку профиля в avatarImageView
+    func updateAvatar(url: URL) {
+        guard let avatarImageView else {
+            Applogger.error("ошибка обновления аватарки")
+            return
+        }
+        let processor = RoundCornerImageProcessor(cornerRadius: avatarImageView.layer.cornerRadius)
+        avatarImageView.kf.indicatorType = .activity
+        avatarImageView.kf.setImage(with: url,
+                                    placeholder: UIImage(systemName: avatarDefaultImageIdentifier),
+                                    options: [
+                                        .processor(processor)
+                                    ])
+    }
+    
+    // Утсановит актуальные данные в лейблы профиля
+    func setupProfileDetails(profile: Profile) {
+        print(profile)
+        nameLabel?.text = profile.name
+        usernameLabel?.text = profile.loginName
+        bioLabel?.text = profile.bio ?? ""
     }
     
 }
