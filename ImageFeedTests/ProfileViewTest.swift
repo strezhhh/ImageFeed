@@ -36,7 +36,7 @@ final class ProfileViewTest: XCTestCase {
         let profileVC = ProfileViewController()
         let presenterSpy = ProfilePresenterSpy()
         profileVC.presenter = presenterSpy
-        presenterSpy.view = profileVC
+        //presenterSpy.view = profileVC
         
         // when
         _ = profileVC.view
@@ -44,8 +44,26 @@ final class ProfileViewTest: XCTestCase {
 
         // what
         XCTAssertTrue(didCalled)
- 
-        
     }
+    
+    
+    func testProfileVCDidTapLogoutButtonCalled() {
+        // given
+        let profileVC = ProfileViewController()
+        let presenterSpy = ProfilePresenterSpy()
+        profileVC.presenter = presenterSpy
+        //presenterSpy.view = profileVC
+        
+        // when
+        _ = profileVC.view
+        //profileVC.perform(Selector(("didTapButton")))
+        profileVC.exitButton?.sendActions(for: .touchUpInside)
+        
+        let didTapLogout = presenterSpy.didTapLogoutButtonCalled
+        
+        // what
+        XCTAssertTrue(didTapLogout)
+    }
+    
     
 }

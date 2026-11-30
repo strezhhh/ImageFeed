@@ -147,7 +147,7 @@ final class ProfileViewController: UIViewController {
         exitButton = UIButton.systemButton(
             with: exitIconImage,
             target: self,
-            action: #selector(self.didTapButton)
+            action: #selector(/*self.*/didTapButton)
         )
         guard let exitButton else { return }
         exitButton.translatesAutoresizingMaskIntoConstraints = false

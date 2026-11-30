@@ -19,7 +19,6 @@ final class ProfilePresenterSpy: ProfilePresenterProtocol {
     var didSetupUICalled = false
     var didUpdatedURLAvatarCalled = false
     
-    
     func didTapLogoutButton() {
         didTapLogoutButtonCalled = true
     }
