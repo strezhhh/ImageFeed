@@ -32,7 +32,6 @@ final class ProfileViewController: UIViewController {
     // обсервер "нового" API на блоках
     private var profileImageServiceObserver: NSObjectProtocol?
     
-    //private var profileLogoutService = ProfileLogoutService.shared
     private let alertPresenter = AlertPresenter.shared
         
     // MARK: - Lifecycle
@@ -117,8 +116,6 @@ final class ProfileViewController: UIViewController {
         avatarImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 32).isActive = true
         avatarImageView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16).isActive = true
         avatarImageView.layer.cornerRadius = 35
-//        let placeholderImage = UIImage(systemName: placeholderName)
-//        avatarImageView.image = placeholderImage
     }
     
     // Метод установит Имя пользователя
