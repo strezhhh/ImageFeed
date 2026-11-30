@@ -28,8 +28,24 @@ final class ProfileViewTest: XCTestCase {
         XCTAssertEqual(profileVC.nameLabel?.text , testProfile.name)
         XCTAssertEqual(profileVC.usernameLabel?.text , testProfile.loginName)
         XCTAssertEqual(profileVC.bioLabel?.text , testProfile.bio)
-
-
     }
 
+    func testProfileVCDidSetupUICalled() {
+        
+        // given
+        let profileVC = ProfileViewController()
+        let presenterSpy = ProfilePresenterSpy()
+        profileVC.presenter = presenterSpy
+        presenterSpy.view = profileVC
+        
+        // when
+        _ = profileVC.view
+        let didCalled = presenterSpy.didSetupUICalled
+
+        // what
+        XCTAssertTrue(didCalled)
+ 
+        
+    }
+    
 }

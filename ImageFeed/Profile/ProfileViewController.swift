@@ -62,8 +62,10 @@ final class ProfileViewController: UIViewController {
         
     // создает презентер и добавляет зависимость
     private func initPresenter() {
-        presenter = ProfilePresenter()
-        presenter?.view = self
+        if presenter == nil {
+            presenter = ProfilePresenter()
+            presenter?.view = self
+        }
     }
     
     // Презентер решает когда вызвать и что сделать по нажатию
