@@ -15,8 +15,8 @@ final class TabBarViewController: UITabBarController {
     // переменная хранит StoriboarID для ImagesListViewController
     let imagesListViewController = "ImagesListViewController"
     
-    // переменная хранит StoriboarID для ProfileViewController
-    let profileViewController = "ProfileViewController"
+//    // переменная хранит StoriboarID для ProfileViewController
+//    let profileViewController = "ProfileViewController"
     
     // переменная хранит StoriboarID для NavigationController
     let navigationViewController = "NavigationViewController"

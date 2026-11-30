@@ -23,11 +23,11 @@ final class ProfileViewController: UIViewController {
     private let backgroungColor = "YP Black"
     private let placeholderName = "tab_profile_active"
     
-    private var avatarImageView: UIImageView?
-    private var nameLabel: UILabel?
-    private var exitButton: UIButton?
-    private var usernameLabel: UILabel?
-    private var bioLabel: UILabel?
+    var avatarImageView: UIImageView?
+    var nameLabel: UILabel?
+    var exitButton: UIButton?
+    var usernameLabel: UILabel?
+    var bioLabel: UILabel?
     
     // обсервер "нового" API на блоках
     private var profileImageServiceObserver: NSObjectProtocol?

@@ -10,6 +10,11 @@ import UIKit
 protocol ProfileViewControllerProtocol: AnyObject {
     
     var presenter: ProfilePresenterProtocol? { get }
+    var avatarImageView: UIImageView? { get }
+    var nameLabel: UILabel? { get }
+    var exitButton: UIButton? { get }
+    var usernameLabel: UILabel? { get }
+    var bioLabel: UILabel? { get }
     
     func updateAvatar(url: URL)
     
