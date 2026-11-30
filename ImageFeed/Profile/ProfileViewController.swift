@@ -11,6 +11,10 @@ import Logging
 
 final class ProfileViewController: UIViewController {
     
+    // MARK: - Properties
+
+    let presenter: ProfilePresenterProtocol?
+    
     // MARK: - Private Properties
     
     private let avatarImageIdentifier = "UserPhoto"
@@ -25,20 +29,19 @@ final class ProfileViewController: UIViewController {
     private var bioLabel: UILabel?
     
     // обсервер "нового" API на блоках
-    private var profileImageServiceObserver: NSObjectProtocol?
+    //private var profileImageServiceObserver: NSObjectProtocol?
     
-    private var profileLogoutService = ProfileLogoutService.shared
+    //private var profileLogoutService = ProfileLogoutService.shared
     private let alertPresenter = AlertPresenter.shared
-    
+        
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        initPresenter()
+        setupUI()
         setupObserver()
-        setupAvatar()
-        setupBackgroundColor()
-        setupExitButton()
-        setupProfileDetails()
+
     }
     
     deinit {
@@ -47,6 +50,20 @@ final class ProfileViewController: UIViewController {
     
     // MARK: - Private Methods
     
+    private func setupUI() {
+        setupAvatar()
+        setupBackgroundColor()
+        setupExitButton()
+        setupProfileDetails()
+    }
+    
+    // создает презентер и добавляет зависимость
+    private func initPresenter() {
+        presenter = ProfilePresenter()
+        presenter?.view = self
+    }
+    
+    // Презентер решает когда вызвать и что сделать по нажатию
     private func showAlert() {
         alertPresenter.showAlertWithMessage(
             viewController: self,
@@ -55,31 +72,34 @@ final class ProfileViewController: UIViewController {
             buttonText: "Да",
             completion: { [weak self] in
                 guard let self else { return }
-                profileLogoutService.logout()
-                tabBarController?.selectedIndex = 0
+                self.presenter?.didConfirmLogout()
             },
             secondButtonText: "Нет",
-            secondCompletion: {
+            secondCompletion: { [weak self] in
+                guard let self else { return }
+                self.presenter?.didCancelLogout()
             })
     }
     
+    // Вьюха решает
     // Метод присвоит нужный цвет экрану профиля
     private func setupBackgroundColor() {
         view.backgroundColor = UIColor(named: backgroungColor)
     }
     
-    // Присваиваем обсервер, возвращаемый функцией addObserver
-    private func setupObserver () {
-        profileImageServiceObserver = NotificationCenter.default
-            .addObserver(
-                forName: ProfileImageService.didChangeNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self else { return }
-                self.updateAvatar()
-            }
-    }
+//    // Кто решает что делать после получения уведмл? Презентер!
+//    // Присваиваем обсервер, возвращаемый функцией addObserver
+//    private func setupObserver () {
+//        profileImageServiceObserver = NotificationCenter.default
+//            .addObserver(
+//                forName: ProfileImageService.didChangeNotification,
+//                object: nil,
+//                queue: .main
+//            ) { [weak self] _ in
+//                guard let self else { return }
+//                self.updateAvatar()
+//            }
+//    }
     
     // Метод создает аватарку
     private func setupAvatar() {
@@ -94,6 +114,7 @@ final class ProfileViewController: UIViewController {
         avatarImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 32).isActive = true
         avatarImageView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16).isActive = true
         avatarImageView.layer.cornerRadius = 35
+        avatarImageView.image = 
         updateAvatar()
     }
     
@@ -213,6 +234,19 @@ final class ProfileViewController: UIViewController {
     // Метод выхода из профиля пользователя
     @objc
     private func didTapButton() {
+        //showAlert()
+        // сюда добавлем метод из протокола презентера
+        presenter.
+    }
+    
+}
+
+
+
+extension ProfileViewController: ProfileViewControllerProtocol {
+    
+    // вызовет алерту
+    func NeedCallAlert() {
         showAlert()
     }
     
