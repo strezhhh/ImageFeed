@@ -7,43 +7,87 @@
 
 import UIKit
 import Logging
-import Kingfisher
 
-protocol ImagesListPresenterProtocol: AnyObject {
+final class ImagesListPresenter {
     
-    var view: ImagesListViewControllerProtocol? { get set }
+    // MARK: - Properties
     
-    func largeImageURL(at index: Int) -> String?
+    var view: ImagesListViewControllerProtocol?
+    var photos: [Photo] = []
     
-    func photosCount() -> Int
+    // MARK: - Private Properties
     
-    func photosByIndex(indexPath: IndexPath) -> Photo?
+    private var imagesListService = ImagesListService()
+    private var imagesListServiceObserver: NSObjectProtocol?
     
-    func didTapLike(at: Int)
+    // MARK: - Lifecycles
     
-    func heightForCell (at: Int, imageViewWidth: CGFloat, verticalInsets: CGFloat) -> CGFloat
+    deinit {
+        if let observer = imagesListServiceObserver {
+            NotificationCenter.default.removeObserver(observer)
+            imagesListServiceObserver = nil
+        }
+        print("\(self) уничтожен")
+    }
     
-    func willDisplayCell(at: Int)
+    // MARK: - Private Methods
     
-    func viewDidLoad()
+    // Присваиваем обсервер, возвращаемый функцией addObserver
+    private func setupObserver() {
+        imagesListServiceObserver = NotificationCenter.default
+            .addObserver(
+                forName: ImagesListService.didChangeNotification,
+                object: imagesListService,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.prepareUpdateTableView()
+            }
+    }
+    
+    // Обновление таблицы
+    private func prepareUpdateTableView() {
+        let oldCount = photos.count
+        let newCount = imagesListService.photos.count
+        photos = imagesListService.photos
+        guard oldCount != newCount else { return }
+        let indexes = Array(oldCount..<newCount)
+        view?.updateTableViewAnimated(indexes: indexes)
+    }
     
 }
 
+// MARK: - Extension ImagesListPresenter: ImagesListPresenterProtocol
 
-final class ImagesListPresenter: ImagesListPresenterProtocol {
+extension ImagesListPresenter: ImagesListPresenterProtocol {
     
-    var view: ImagesListViewControllerProtocol?
     
-    private var imagesListService = ImagesListService()
-    
-    private var imagesListServiceObserver: NSObjectProtocol?
-    
-    var photos: [Photo] = []
+    // MARK: - Methods
     
     func viewDidLoad() {
         setupObserver()
         imagesListService.fetchPhotosNextPage()
         firstUpdatePhotos()
+    }
+    
+    func largeImageURL(at index: Int) -> String? {
+        guard photos.indices.contains(index) else {
+            Applogger.error("photos пуст")
+            return nil
+        }
+        return photos[index].largeImageURL
+    }
+    
+    func photosCount() -> Int {
+        return photos.count
+    }
+    
+    func photosByIndex(index: Int) -> Photo? {
+        guard photos.indices.contains(index) else {
+            Applogger.error("photos не содержит индекса: \(index)")
+            return nil
+        }
+        return photos[index]
     }
     
     private func firstUpdatePhotos() {
@@ -96,62 +140,6 @@ final class ImagesListPresenter: ImagesListPresenterProtocol {
             }
         }
     }
-    
-    
-    
-    
-    func largeImageURL(at index: Int) -> String? {
-        guard photos.indices.contains(index) else {
-            return nil
-        }
-        return photos[index].largeImageURL
-        
-    }
-    
-    func photosCount() -> Int {
-        return photos.count
-    }
-    
-    func photosByIndex(indexPath: IndexPath) -> Photo? {
-        guard photos.indices.contains(indexPath.row) else {
-            return nil
-        }
-        return photos[indexPath.row]
-    }
-    
-    
-    // Присваиваем обсервер, возвращаемый функцией addObserver
-    private func setupObserver() {
-        imagesListServiceObserver = NotificationCenter.default
-            .addObserver(
-                forName: ImagesListService.didChangeNotification,
-                object: imagesListService,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self else { return }
-                self.prepareUpdateTableView()
-            }
-    }
-    
-    
-    deinit {
-        if let observer = imagesListServiceObserver {
-            NotificationCenter.default.removeObserver(observer)
-            imagesListServiceObserver = nil
-        }
-        print("\(self) уничтожен")
-    }
-    
-    
-    // подготовимся к обновлению таблицы
-    private func prepareUpdateTableView() {
-        let oldCount = photos.count
-        let newCount = imagesListService.photos.count
-        photos = imagesListService.photos
-        guard oldCount != newCount else { return }
-        let indexes = Array(oldCount..<newCount)
-        view?.updateTableViewAnimated(indexes: indexes)
-    }
-
 }
+
 

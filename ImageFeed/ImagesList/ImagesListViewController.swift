@@ -10,34 +10,18 @@ import Logging
 import Kingfisher
 
 
-protocol ImagesListViewControllerProtocol: AnyObject {
-    
-    var presenter: ImagesListPresenterProtocol? { get set }
-    
-    func updateTableViewAnimated(indexes: [Int])
-    
-    func updateLike(at index: Int, isLike: Bool)
-    
-    func showAlert()
-    
-    func hideProgressHud()
-    
-    
-}
-
 final class ImagesListViewController: UIViewController {
     
     // MARK: - IBOutlets
     
     @IBOutlet private var tableView: UITableView!
     
-    var presenter: ImagesListPresenterProtocol?
+    // MARK: - Properties
     
+    var presenter: ImagesListPresenterProtocol?
     
     // MARK: - Private Properties
     
-    // TODO
-    // надо перенести в презентер
     private lazy var dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .long
@@ -46,29 +30,14 @@ final class ImagesListViewController: UIViewController {
         return formatter
     }()
     
-    // TODO
-    // надо перенести в презентер
     private let isoFormatter = ISO8601DateFormatter()
     
     // переменная хранит название мокового ресурса
     private let showSingleImageSegueIdentifier = "ShowSingleImage"
     
-    // обсервер в презентер
-    //    private var imagesListServiceObserver: NSObjectProtocol?
-    
     private let placeholderIcon = "placeholderIcon"
     
     private let alertPresenter = AlertPresenter.shared
-    
-    //    // TODO отдаем это презентеру
-    //    private var imagesListService = ImagesListService()
-    
-    
-    //    // TODO отдаем это презентеру
-    //    var photos: [Photo] = []
-    
-    
-    
     
     // MARK: - Lifecycle
     
@@ -77,54 +46,6 @@ final class ImagesListViewController: UIViewController {
         setupTableView()
         intiPresenter()
         presenter?.viewDidLoad()
-    }
-    
-    
-    // MARK: - Private Methods
-    
-    // установит презентер для прода если он пустой
-    private func intiPresenter () {
-        if presenter == nil {
-            presenter = ImagesListPresenter()
-            presenter?.view = self
-        }
-    }
-
-    
-    func hideProgressHud() {
-        UIBlockingProgressHUD.dismiss()
-    }
-    
-    func showAlert() {
-        alertPresenter.showAlertWithMessage(
-            viewController: self,
-            title: "Что-то пошло не так",
-            message: "Не удалось поставить или снять лайк",
-            buttonText: "Ok",
-            completion: {},
-            secondButtonText: nil,
-            secondCompletion: nil
-        )
-        
-    }
-    
-    
-    // Презентер вызовет чтобы добавить в таблицу новые строки
-    func updateTableViewAnimated(indexes: [Int]) {
-        let indexPaths = indexes.map {
-            IndexPath(row: $0, section: 0)
-        }
-        tableView.performBatchUpdates {
-            tableView.insertRows(at: indexPaths, with: .automatic)
-        } completion: { _ in }
-    }
-    
-    
-    // оставляем
-    private func setupTableView() {
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.contentInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 0)
     }
     
     // MARK: - Override Methods
@@ -146,14 +67,27 @@ final class ImagesListViewController: UIViewController {
             super.prepare(for: segue, sender: sender)
         }
     }
+    
+    // MARK: - Private Methods
+    
+    private func intiPresenter () {
+        if presenter == nil {
+            presenter = ImagesListPresenter()
+            presenter?.view = self
+        }
+    }
+    
+    private func setupTableView() {
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.contentInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 0)
+    }
+    
 }
 
-// MARK: - ImagesListViewController
+// MARK: - Extension ImagesListViewController: ImagesListViewController
 
 extension ImagesListViewController {
-    
-    // TODO
-    // вообще забрать весь этот метод в презентер
     
     func configCell(for cell: ImagesListCell, with photo: Photo) {
         cell.dateLabel.text = ""
@@ -183,7 +117,7 @@ extension ImagesListViewController {
     
 }
 
-// MARK: - UITableViewDataSource
+// MARK: - Extension ImagesListViewController: UITableViewDataSource
 
 extension ImagesListViewController: UITableViewDataSource {
     
@@ -195,8 +129,8 @@ extension ImagesListViewController: UITableViewDataSource {
         let cell = tableView.dequeueReusableCell(withIdentifier: ImagesListCell.reuseIdentifier, for: indexPath)
         guard
             let imageListCell = cell as? ImagesListCell,
-            let photo = presenter?.photosByIndex(indexPath: indexPath)
-        else {
+            let photo = presenter?.photosByIndex(index: indexPath.row)
+                else {
             return UITableViewCell()
         }
         configCell(for: imageListCell, with: photo/*photos[indexPath.row]*/)
@@ -206,7 +140,7 @@ extension ImagesListViewController: UITableViewDataSource {
     
 }
 
-// MARK: - UITableViewDelegate
+// MARK: - Extension ImagesListViewController: UITableViewDelegate
 
 extension ImagesListViewController: UITableViewDelegate {
     
@@ -215,12 +149,10 @@ extension ImagesListViewController: UITableViewDelegate {
         performSegue(withIdentifier: showSingleImageSegueIdentifier, sender: indexPath)
     }
     
-    //
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         
         let imageInsets = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
         let imageViewWidth = tableView.bounds.width - imageInsets.left - imageInsets.right
-        
         return presenter?.heightForCell (
             at: indexPath.row,
             imageViewWidth: imageViewWidth,
@@ -235,14 +167,13 @@ extension ImagesListViewController: UITableViewDelegate {
     ) {
         presenter?.willDisplayCell(at: indexPath.row)
     }
+    
 }
 
+// MARK: - Extension ImagesListViewController: ImagesListCellDelegate
 
 extension ImagesListViewController: ImagesListCellDelegate {
     
-    // TODO
-    // метод ставит лайк на фотке
-    // обращается к методу imagesListService
     func imageListCellDidTapLike(_ cell: ImagesListCell) {
         guard let indexPath = tableView.indexPath(for: cell) else {
             Applogger.error("ошибка обращения к индексу ячейки")
@@ -252,10 +183,16 @@ extension ImagesListViewController: ImagesListCellDelegate {
         presenter?.didTapLike(at: indexPath.row)
     }
     
+}
+
+// MARK: - extension ImagesListViewController: ImagesListViewControllerProtocol
+
+extension ImagesListViewController: ImagesListViewControllerProtocol {
+    
     func updateLike(at index: Int, isLike: Bool) {
         guard
             let cell = tableView.cellForRow(at: IndexPath(row: index, section: 0)) as? ImagesListCell
-        else {
+                else {
             self.hideProgressHud()
             return
         }
@@ -263,8 +200,29 @@ extension ImagesListViewController: ImagesListCellDelegate {
         UIBlockingProgressHUD.dismiss()
     }
     
-}
-
-extension ImagesListViewController: ImagesListViewControllerProtocol {
+    func updateTableViewAnimated(indexes: [Int]) {
+        let indexPaths = indexes.map {
+            IndexPath(row: $0, section: 0)
+        }
+        tableView.performBatchUpdates {
+            tableView.insertRows(at: indexPaths, with: .automatic)
+        } completion: { _ in }
+    }
+    
+    func hideProgressHud() {
+        UIBlockingProgressHUD.dismiss()
+    }
+    
+    func showAlert() {
+        alertPresenter.showAlertWithMessage(
+            viewController: self,
+            title: "Что-то пошло не так",
+            message: "Не удалось поставить или снять лайк",
+            buttonText: "Ok",
+            completion: {},
+            secondButtonText: nil,
+            secondCompletion: nil
+        )
+    }
     
 }
