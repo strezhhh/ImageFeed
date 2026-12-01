@@ -14,21 +14,16 @@ final class ProfilePresenterSpy: ProfilePresenterProtocol {
     var view: ProfileViewControllerProtocol?
     
     var didTapLogoutButtonCalled = false
-    var didConfirmLogoutCalled = false
-    var didCancelLogoutCalled = false
     var didSetupUICalled = false
-    var didUpdatedURLAvatarCalled = false
     
     func didTapLogoutButton() {
         didTapLogoutButtonCalled = true
     }
     
     func didConfirmLogout() {
-        didConfirmLogoutCalled = true
     }
     
     func didCancelLogout() {
-        didCancelLogoutCalled = true
     }
     
     func didSetupUI() {
@@ -36,7 +31,6 @@ final class ProfilePresenterSpy: ProfilePresenterProtocol {
     }
     
     func didUpdatedURLAvatar() {
-        didUpdatedURLAvatarCalled = true
     }
     
 }

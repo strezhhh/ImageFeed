@@ -36,7 +36,7 @@ final class ProfileViewTest: XCTestCase {
         let profileVC = ProfileViewController()
         let presenterSpy = ProfilePresenterSpy()
         profileVC.presenter = presenterSpy
-]
+
         // when
         _ = profileVC.view
         let didCalled = presenterSpy.didSetupUICalled
