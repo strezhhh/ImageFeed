@@ -34,6 +34,8 @@ final class WebViewViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        webView.accessibilityIdentifier = "UnsplashWebView"
+
         presenterViewDidLoad()
         setupNavigationDelegate()
         configureBackButton()
