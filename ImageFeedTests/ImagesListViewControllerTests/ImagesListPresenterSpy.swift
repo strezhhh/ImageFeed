@@ -14,12 +14,18 @@ final class ImagesListPresenterSpy: ImagesListPresenterProtocol {
     
     var didLoadViewDidLoad = false
     
+    var heightForCellCalled = false
+    var receivedRow: Int?
+    var receivedImageViewWidth: CGFloat?
+    var receivedVerticalInsets: CGFloat?
+    var heightForCellReturnValue: CGFloat = 0
+    
     func largeImageURL(at index: Int) -> String? {
         return nil
     }
     
     func photosCount() -> Int {
-        return 25
+        return 3
     }
     
     func photosByIndex(index: Int) -> Photo? {
@@ -29,8 +35,13 @@ final class ImagesListPresenterSpy: ImagesListPresenterProtocol {
     
     func didTapLike(at: Int) {}
     
-    func heightForCell (at: Int, imageViewWidth: CGFloat, verticalInsets: CGFloat) -> CGFloat {
-        return 0
+    func heightForCell (at index: Int, imageViewWidth: CGFloat, verticalInsets: CGFloat) -> CGFloat {
+        heightForCellCalled = true
+        receivedRow = index
+        receivedImageViewWidth = imageViewWidth
+        receivedVerticalInsets = verticalInsets
+        
+        return heightForCellReturnValue
     }
     
     func willDisplayCell(at: Int) {}
