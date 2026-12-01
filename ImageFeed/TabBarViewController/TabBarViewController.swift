@@ -15,16 +15,13 @@ final class TabBarViewController: UITabBarController {
     // переменная хранит StoriboarID для ImagesListViewController
     let imagesListViewController = "ImagesListViewController"
     
-//    // переменная хранит StoriboarID для ProfileViewController
-//    let profileViewController = "ProfileViewController"
-    
     // переменная хранит StoriboarID для NavigationController
     let navigationViewController = "NavigationViewController"
     
     // переменная хранир название иконки TapBar'a для profileViewController
     let profileIconName = "tab_profile_active"
     
-    // MARK: - Lifecyclz
+    // MARK: - Lifecycle
     
     override func awakeFromNib() {
         super.awakeFromNib()

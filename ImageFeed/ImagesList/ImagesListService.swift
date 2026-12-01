@@ -156,9 +156,9 @@ final class ImagesListService {
     
     private func makeRequestLike(id: String, bearer token: String, like: Bool) -> URLRequest? {
         guard
-            let url = URL(string: apiConfiguration.likePhotoPath(photoID: id))
+            let url = URL(string: apiConfiguration.defaultBaseURLString + apiConfiguration.likePhotoPath(photoID: id))
                 else {
-            Applogger.error("ошибка создания URL из строки:  \(apiConfiguration.likePhotoPath(photoID: id))")
+            Applogger.error("ошибка создания URL из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.likePhotoPath(photoID: id))")
             return nil
         }
         var request = URLRequest(url: url)
