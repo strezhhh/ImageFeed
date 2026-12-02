@@ -8,18 +8,6 @@
 import Foundation
 import Logging
 
-enum NetworkError: Error {
-    case httpStatusCode(Int)
-    case urlRequestError(Error)
-    case urlSessionError
-    case invalidRequest
-    case decodingError(Error)
-    case codeError
-    case tokenMissing
-    case selfMissing
-    case otherError
-}
-
 extension URLSession {
     func data(
         for request: URLRequest,

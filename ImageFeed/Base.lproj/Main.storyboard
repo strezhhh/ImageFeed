@@ -24,9 +24,10 @@
                                     <constraint firstAttribute="width" constant="60" id="t7Y-ZK-Htz"/>
                                 </constraints>
                             </imageView>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="IfT-o5-06k">
+                            <button opaque="NO" contentMode="scaleToFill" restorationIdentifier="Authenticate" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="IfT-o5-06k">
                                 <rect key="frame" x="16" y="680" width="361" height="48"/>
                                 <color key="backgroundColor" name="YP White"/>
+                                <accessibility key="accessibilityConfiguration" identifier="Authenticate"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="48" id="XzU-SD-9ah"/>
                                 </constraints>
@@ -63,7 +64,7 @@
         <!--Web View View Controller-->
         <scene sceneID="WJG-dO-Z3w">
             <objects>
-                <viewController id="0DV-ew-BQM" customClass="WebViewViewController" customModule="ImageFeed" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="WebViewViewController" id="0DV-ew-BQM" customClass="WebViewViewController" customModule="ImageFeed" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="1Ob-tq-YLN">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -83,6 +84,9 @@
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Yoe-1W-XDL"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <accessibility key="accessibilityConfiguration" identifier="UnsplashWebView">
+                            <bool key="isElement" value="YES"/>
+                        </accessibility>
                         <constraints>
                             <constraint firstItem="NJb-bg-3sP" firstAttribute="trailing" secondItem="1Ob-tq-YLN" secondAttribute="trailing" id="5qd-7N-8Y7"/>
                             <constraint firstAttribute="bottom" secondItem="NJb-bg-3sP" secondAttribute="bottom" id="Hi6-bO-c55"/>
@@ -283,6 +287,7 @@
                     </view>
                     <navigationItem key="navigationItem" id="Bmu-ch-gfQ"/>
                     <connections>
+                        <outlet property="backButton" destination="R2e-qO-ENs" id="KFO-WY-4jj"/>
                         <outlet property="scrollView" destination="DJ9-Wm-8QG" id="e3n-6f-G0D"/>
                         <outlet property="singleImageView" destination="XKM-So-5B1" id="ciX-ov-U8e"/>
                     </connections>

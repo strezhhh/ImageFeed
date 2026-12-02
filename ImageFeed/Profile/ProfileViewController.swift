@@ -11,34 +11,36 @@ import Logging
 
 final class ProfileViewController: UIViewController {
     
+    // MARK: - Properties
+
+    var presenter: ProfilePresenterProtocol?
+    
     // MARK: - Private Properties
     
     private let avatarImageIdentifier = "UserPhoto"
     private let avatarDefaultImageIdentifier = "person.crop.circle.fill"
     private let exitIconIdentifier = "iconExit"
     private let backgroungColor = "YP Black"
+    private let placeholderName = "tab_profile_active"
     
-    private var avatarImageView: UIImageView?
-    private var nameLabel: UILabel?
-    private var exitButton: UIButton?
-    private var usernameLabel: UILabel?
-    private var bioLabel: UILabel?
+    var avatarImageView: UIImageView?
+    var nameLabel: UILabel?
+    var exitButton: UIButton?
+    var usernameLabel: UILabel?
+    var bioLabel: UILabel?
     
     // обсервер "нового" API на блоках
     private var profileImageServiceObserver: NSObjectProtocol?
     
-    private var profileLogoutService = ProfileLogoutService.shared
     private let alertPresenter = AlertPresenter.shared
-    
+        
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
         super.viewDidLoad()
         setupObserver()
-        setupAvatar()
-        setupBackgroundColor()
-        setupExitButton()
-        setupProfileDetails()
+        initPresenter()
+        setupUI()
     }
     
     deinit {
@@ -47,6 +49,25 @@ final class ProfileViewController: UIViewController {
     
     // MARK: - Private Methods
     
+    private func setupUI() {
+        setupAvatar()
+        setupNameLabel()
+        setupUsernameLabel()
+        setupBioLabel()
+        setupBackgroundColor()
+        setupExitButton()
+        self.presenter?.didSetupUI()
+    }
+        
+    // создает презентер и добавляет зависимость
+    private func initPresenter() {
+        if presenter == nil {
+            presenter = ProfilePresenter()
+            presenter?.view = self
+        }
+    }
+    
+    // Презентер решает когда вызвать и что сделать по нажатию
     private func showAlert() {
         alertPresenter.showAlertWithMessage(
             viewController: self,
@@ -55,11 +76,12 @@ final class ProfileViewController: UIViewController {
             buttonText: "Да",
             completion: { [weak self] in
                 guard let self else { return }
-                profileLogoutService.logout()
-                tabBarController?.selectedIndex = 0
+                self.presenter?.didConfirmLogout()
             },
             secondButtonText: "Нет",
-            secondCompletion: {
+            secondCompletion: { [weak self] in
+                guard let self else { return }
+                self.presenter?.didCancelLogout()
             })
     }
     
@@ -68,8 +90,8 @@ final class ProfileViewController: UIViewController {
         view.backgroundColor = UIColor(named: backgroungColor)
     }
     
-    // Присваиваем обсервер, возвращаемый функцией addObserver
-    private func setupObserver () {
+    // Подписывается на обновления
+    private func setupObserver() {
         profileImageServiceObserver = NotificationCenter.default
             .addObserver(
                 forName: ProfileImageService.didChangeNotification,
@@ -77,7 +99,7 @@ final class ProfileViewController: UIViewController {
                 queue: .main
             ) { [weak self] _ in
                 guard let self else { return }
-                self.updateAvatar()
+                self.presenter?.didUpdatedURLAvatar()
             }
     }
     
@@ -94,47 +116,17 @@ final class ProfileViewController: UIViewController {
         avatarImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 32).isActive = true
         avatarImageView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16).isActive = true
         avatarImageView.layer.cornerRadius = 35
-        updateAvatar()
-    }
-    
-    // Метод обновляет аватарку
-    private func updateAvatar() {
-        guard
-            let avatarImageView,
-            let profileImageURL = ProfileImageService.shared.avatarURL,
-            let avatarUrl = URL(string: profileImageURL)
-                else {
-            Applogger.error("ошибка обновления аватарки")
-            return
-        }
-        let processor = RoundCornerImageProcessor(cornerRadius: avatarImageView.layer.cornerRadius)
-        avatarImageView.kf.indicatorType = .activity
-        avatarImageView.kf.setImage(with: avatarUrl,
-                                    placeholder: UIImage(systemName: avatarDefaultImageIdentifier),
-                                    options: [
-                                        .processor(processor)
-                                    ])
-    }
-    
-    private func setupProfileDetails() {
-        guard let profile = ProfileService.shared.profile else {
-            Applogger.error("переменная ProfileService.shared.profile пустая")
-            return
-        }
-        setupNameLabel(profile.name)
-        setupUsernameLabel(profile.loginName)
-        setupBioLabel(profile.bio ?? "")
     }
     
     // Метод установит Имя пользователя
-    private func setupNameLabel(_ name: String) {
+    private func setupNameLabel() {
         nameLabel = UILabel()
         guard let nameLabel else { return }
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(nameLabel)
         let style = Fonts.nameFontSF23Regular
         nameLabel.attributedText = NSAttributedString(
-            string: name,
+            string: "Имя",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -155,7 +147,7 @@ final class ProfileViewController: UIViewController {
         exitButton = UIButton.systemButton(
             with: exitIconImage,
             target: self,
-            action: #selector(self.didTapButton)
+            action: #selector(/*self.*/didTapButton)
         )
         guard let exitButton else { return }
         exitButton.translatesAutoresizingMaskIntoConstraints = false
@@ -164,17 +156,19 @@ final class ProfileViewController: UIViewController {
         exitButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20).isActive = true
         guard let avatarImageView else { return }
         exitButton.centerYAnchor.constraint(equalTo: avatarImageView.centerYAnchor).isActive = true
+        exitButton.accessibilityIdentifier = "logoutButton"
+
     }
     
     // Метод установит лейбл юзернейм
-    private func setupUsernameLabel(_ username: String) {
+    private func setupUsernameLabel() {
         usernameLabel = UILabel()
         guard let usernameLabel else { return }
         usernameLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(usernameLabel)
         let style = Fonts.usernameFontSF13RegularYPWhite50
         usernameLabel.attributedText = NSAttributedString(
-            string: username,
+            string: "Юзернейм",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -189,14 +183,14 @@ final class ProfileViewController: UIViewController {
     }
     
     // Метод установит лейбл статуса
-    private func setupBioLabel(_ bio: String) {
+    private func setupBioLabel() {
         bioLabel = UILabel()
         guard let bioLabel else { return }
         bioLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bioLabel)
         let style = Fonts.bioFontSF13RegularYPWhite
         bioLabel.attributedText = NSAttributedString(
-            string: bio,
+            string: "Био",
             attributes: [
                 .font: style.font,
                 .foregroundColor: style.color,
@@ -212,8 +206,43 @@ final class ProfileViewController: UIViewController {
     
     // Метод выхода из профиля пользователя
     @objc
-    private func didTapButton() {
+    private func didTapButton() { //[weak self] _ in
+        //guard let self else { return }
+        self.presenter?.didTapLogoutButton()
+    }
+    
+}
+
+
+
+extension ProfileViewController: ProfileViewControllerProtocol {
+    
+    // вызовет алерту
+    func NeedCallAlert() {
         showAlert()
+    }
+    
+    // Метод загрузит актуальную аватарку профиля в avatarImageView
+    func updateAvatar(url: URL) {
+        guard let avatarImageView else {
+            Applogger.error("ошибка обновления аватарки")
+            return
+        }
+        let processor = RoundCornerImageProcessor(cornerRadius: avatarImageView.layer.cornerRadius)
+        avatarImageView.kf.indicatorType = .activity
+        avatarImageView.kf.setImage(with: url,
+                                    placeholder: UIImage(systemName: avatarDefaultImageIdentifier),
+                                    options: [
+                                        .processor(processor)
+                                    ])
+    }
+    
+    // Утсановит актуальные данные в лейблы профиля
+    func setupProfileDetails(profile: Profile) {
+        print(profile)
+        nameLabel?.text = profile.name
+        usernameLabel?.text = profile.loginName
+        bioLabel?.text = profile.bio ?? ""
     }
     
 }

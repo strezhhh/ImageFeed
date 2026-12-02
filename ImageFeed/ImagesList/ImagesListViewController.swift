@@ -16,9 +16,11 @@ final class ImagesListViewController: UIViewController {
     
     @IBOutlet private var tableView: UITableView!
     
-    // MARK: - Private Properties
+    // MARK: - Properties
     
-    private let photosName: [String] = Array(0...19).map{ "\($0)" }
+    var presenter: ImagesListPresenterProtocol?
+    
+    // MARK: - Private Properties
     
     private lazy var dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -27,73 +29,23 @@ final class ImagesListViewController: UIViewController {
         formatter.locale = Locale(identifier: "ru_RU")
         return formatter
     }()
-
+    
     private let isoFormatter = ISO8601DateFormatter()
     
     // переменная хранит название мокового ресурса
     private let showSingleImageSegueIdentifier = "ShowSingleImage"
     
-    // обсервер
-    private var imagesListServiceObserver: NSObjectProtocol?
-    
-    private var imagesListService = ImagesListService()
-    var photos: [Photo] = []
     private let placeholderIcon = "placeholderIcon"
     
     private let alertPresenter = AlertPresenter.shared
-
     
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        setupObserver()
         setupTableView()
-        imagesListService.fetchPhotosNextPage()
-    }
-    
-    deinit {
-        if let observer = imagesListServiceObserver {
-            NotificationCenter.default.removeObserver(observer)
-            imagesListServiceObserver = nil
-        }
-        print("\(self) уничтожен")
-    }
-    
-    // MARK: - Private Methods
-    
-    // Присваиваем обсервер, возвращаемый функцией addObserver
-    private func setupObserver() {
-        imagesListServiceObserver = NotificationCenter.default
-            .addObserver(
-                forName: ImagesListService.didChangeNotification,
-                object: imagesListService,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self = self else { return }
-                self.updateTableViewAnimated()
-            }
-    }
-    
-    private func updateTableViewAnimated() {
-        let oldCount = photos.count
-        let newCount = imagesListService.photos.count
-        photos = imagesListService.photos
-        if oldCount != newCount {
-            tableView.performBatchUpdates {
-                let indexPaths = (oldCount..<newCount).map { index in
-                    IndexPath(row: index, section: 0)
-                }
-                tableView.insertRows(at: indexPaths, with: .automatic)
-            } completion: { _ in }
-        }
-        
-    }
-    
-    private func setupTableView() {
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.contentInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 0)
+        intiPresenter()
+        presenter?.viewDidLoad()
     }
     
     // MARK: - Override Methods
@@ -108,15 +60,32 @@ final class ImagesListViewController: UIViewController {
                 assertionFailure("ImagesListViewController.prepare: Ошибка перехода по segue: showSingleImageSegueIdentifier")
                 return
             }
-            let photo = photos[indexPath.row]
-            viewController.largeImageURL = photo.largeImageURL
+            guard let presenter else { return }
+            let largeImageURL = presenter.largeImageURL(at: indexPath.row)
+            viewController.largeImageURL = largeImageURL
         } else {
             super.prepare(for: segue, sender: sender)
         }
     }
+    
+    // MARK: - Private Methods
+    
+    private func intiPresenter () {
+        if presenter == nil {
+            presenter = ImagesListPresenter()
+            presenter?.view = self
+        }
+    }
+    
+    private func setupTableView() {
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.contentInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 0)
+    }
+    
 }
 
-// MARK: - ImagesListViewController
+// MARK: - Extension ImagesListViewController: ImagesListViewController
 
 extension ImagesListViewController {
     
@@ -124,8 +93,8 @@ extension ImagesListViewController {
         cell.dateLabel.text = ""
         if let createdAt = photo.createdAt,
            let date = isoFormatter.date(from: createdAt) {
-                cell.dateLabel.text = dateFormatter.string(from: date)
-            }
+            cell.dateLabel.text = dateFormatter.string(from: date)
+        }
         cell.setIsLiked(photo.isLiked)
         guard let imageUrl = URL(string: photo.thumbImageURL) else {
             Applogger.error("Ошибка создания URL")
@@ -148,27 +117,30 @@ extension ImagesListViewController {
     
 }
 
-// MARK: - UITableViewDataSource
+// MARK: - Extension ImagesListViewController: UITableViewDataSource
 
 extension ImagesListViewController: UITableViewDataSource {
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        photos.count
+        return presenter?.photosCount() ?? 0
     }
     
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: ImagesListCell.reuseIdentifier, for: indexPath)
-        guard let imageListCell = cell as? ImagesListCell else {
+        guard
+            let imageListCell = cell as? ImagesListCell,
+            let photo = presenter?.photosByIndex(index: indexPath.row)
+                else {
             return UITableViewCell()
         }
-        configCell(for: imageListCell, with: photos[indexPath.row])
+        configCell(for: imageListCell, with: photo/*photos[indexPath.row]*/)
         imageListCell.delegate = self
         return imageListCell
     }
     
 }
 
-// MARK: - UITableViewDelegate
+// MARK: - Extension ImagesListViewController: UITableViewDelegate
 
 extension ImagesListViewController: UITableViewDelegate {
     
@@ -181,15 +153,11 @@ extension ImagesListViewController: UITableViewDelegate {
         
         let imageInsets = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
         let imageViewWidth = tableView.bounds.width - imageInsets.left - imageInsets.right
-        
-        let photoSize = photos[indexPath.row].size
-        let imageWidth = photoSize.width
-        guard imageWidth != 0 else {
-            return 0
-        }
-        let scale = imageViewWidth / imageWidth
-        let cellHeight = photoSize.height * scale + imageInsets.top + imageInsets.bottom
-        return cellHeight
+        return presenter?.heightForCell (
+            at: indexPath.row,
+            imageViewWidth: imageViewWidth,
+            verticalInsets: imageInsets.top + imageInsets.bottom
+        ) ?? 0
     }
     
     func tableView(
@@ -197,12 +165,12 @@ extension ImagesListViewController: UITableViewDelegate {
         willDisplay cell: UITableViewCell,
         forRowAt indexPath: IndexPath
     ) {
-        if indexPath.row == photos.count - 1 {
-            imagesListService.fetchPhotosNextPage()
-        }
+        presenter?.willDisplayCell(at: indexPath.row)
     }
     
 }
+
+// MARK: - Extension ImagesListViewController: ImagesListCellDelegate
 
 extension ImagesListViewController: ImagesListCellDelegate {
     
@@ -212,24 +180,49 @@ extension ImagesListViewController: ImagesListCellDelegate {
             return
         }
         UIBlockingProgressHUD.show()
-        
-        let photo = photos[indexPath.row]
-        imagesListService.changeLike(photoId: photo.id, isLike: !photo.isLiked) { [weak self] result in
-            guard let self else {
-                UIBlockingProgressHUD.dismiss()
-                return
-            }
-            switch result {
-            case .success:
-                self.photos = self.imagesListService.photos
-                cell.setIsLiked(self.photos[indexPath.row].isLiked)
-                UIBlockingProgressHUD.dismiss()
-            case .failure:
-                UIBlockingProgressHUD.dismiss()
-                Applogger.error("Не получилось поменять статус лайка")
-                self.alertPresenter.showAlertWithMessage(viewController: self, title: "Что-то пошло не так", message: "Не удалось поставить или снять лайк", buttonText: "Ok") { }
-            }
-        }
+        presenter?.didTapLike(at: indexPath.row)
     }
+    
 }
 
+// MARK: - extension ImagesListViewController: ImagesListViewControllerProtocol
+
+extension ImagesListViewController: ImagesListViewControllerProtocol {
+    
+    func updateLike(at index: Int, isLike: Bool) {
+        guard
+            let cell = tableView.cellForRow(at: IndexPath(row: index, section: 0)) as? ImagesListCell
+                else {
+            self.hideProgressHud()
+            return
+        }
+        cell.setIsLiked(isLike)
+        UIBlockingProgressHUD.dismiss()
+    }
+    
+    func updateTableViewAnimated(indexes: [Int]) {
+        let indexPaths = indexes.map {
+            IndexPath(row: $0, section: 0)
+        }
+        tableView.performBatchUpdates {
+            tableView.insertRows(at: indexPaths, with: .automatic)
+        } completion: { _ in }
+    }
+    
+    func hideProgressHud() {
+        UIBlockingProgressHUD.dismiss()
+    }
+    
+    func showAlert() {
+        alertPresenter.showAlertWithMessage(
+            viewController: self,
+            title: "Что-то пошло не так",
+            message: "Не удалось поставить или снять лайк",
+            buttonText: "Ok",
+            completion: {},
+            secondButtonText: nil,
+            secondCompletion: nil
+        )
+    }
+    
+}

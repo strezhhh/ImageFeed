@@ -19,53 +19,49 @@ final class WebViewViewController: UIViewController {
     // MARK: - Properties
     
     weak var delegate: WebViewViewControllerDelegate?
+    var presenter: WebViewPresenterProtocol?
+
     
     // MARK: - Private Properties
     
     private let authViewControllerIdentifier = "AuthViewController"
-    private var oauth2Service: OAuth2Service?
+    private var oAuth2Service: OAuth2Service?
     private let nameNavBackButton = "nav_back_button"
     private let colorNavBackButton = "YP Black"
     private var estimatedProgressObservation: NSKeyValueObservation?
-    
-    // MARK: - Initialization
-    
-    private func setupNavigationDelegate() {
-        webView.navigationDelegate = self
-    }
     
     // MARK: - Lifecycle
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        loadAuthView()
+        webView.accessibilityIdentifier = "UnsplashWebView"
+        presenterViewDidLoad()
         setupNavigationDelegate()
         configureBackButton()
         addObserver()
     }
     
+    // MARK: - Methods
+    
+    func setProgressValue(_ newValue: Float) {
+        progressView.progress = newValue
+    }
+    
+    func setProgressHidden(_ isHidden: Bool) {
+        progressView.isHidden = isHidden
+    }
+    
     // MARK: - Private Methods
     
-    // Direct the user to https://unsplash.com/oauth/authorize
-    private func loadAuthView() {
-        guard var urlComponents = URLComponents(string: ConstantsValue.unsplashAuthorizeURLString) else {
-            Applogger.error("ошибка создания URLComponents из строки: \(ConstantsValue.unsplashAuthorizeURLString)")
+    private func setupNavigationDelegate() {
+        webView.navigationDelegate = self
+    }
+    
+    private func presenterViewDidLoad() {
+        guard let presenter else {
             return
         }
-        
-        urlComponents.queryItems = [
-            URLQueryItem(name: ConstantsName.clientID, value: ConstantsValue.accessKey),
-            URLQueryItem(name: ConstantsName.redirectURI, value: ConstantsValue.redirectURI),
-            URLQueryItem(name: ConstantsName.responseType, value: ConstantsName.codeString),
-            URLQueryItem(name: ConstantsName.scope, value: ConstantsValue.accessScope)
-        ]
-        
-        guard let url = urlComponents.url else {
-            Applogger.error("ошибка создания url из urlComponents")
-            return
-        }
-        let request = URLRequest(url: url)
-        webView.load(request)
+        presenter.viewDidLoad()
     }
     
     // MARK: - KVO
@@ -74,17 +70,18 @@ final class WebViewViewController: UIViewController {
     private func addObserver() {
         estimatedProgressObservation = webView.observe(
             \.estimatedProgress,
-             options: [],
-             changeHandler: { [weak self] _, _ in
-                 guard let self else { return }
-                 self.updateProgress()
+             options: [.new],
+             changeHandler: {_, change in
+                 guard
+                    let presenter = self.presenter,
+                    let newValue = change.newValue
+                 else {
+                     print(change)
+                     return }
+                 presenter.didUpdateProgressValue(newValue)
              })
     }
     
-    private func updateProgress() {
-        progressView.progress = Float(webView.estimatedProgress)
-        progressView.isHidden = fabs(webView.estimatedProgress - 1.0) <= 0.0001
-    }
     
     // Метод кастомизации кнопки UIBarButtonItem
     private func configureBackButton() {
@@ -94,7 +91,6 @@ final class WebViewViewController: UIViewController {
             target: self,
             action: #selector(backButtonTapped)
         )
-        
         backButton.tintColor = UIColor(named: colorNavBackButton)
         navigationItem.leftBarButtonItem = backButton
     }
@@ -131,14 +127,9 @@ extension WebViewViewController: WKNavigationDelegate {
     
     // Метод возвращает код авторизации, если он получен
     private func code(from navigationAction: WKNavigationAction) -> String? {
-        if
-            let url = navigationAction.request.url,
-            let urlComponents = URLComponents(string: url.absoluteString),
-            urlComponents.path == ConstantsValue.oauthAuthorizeNative,
-            let items = urlComponents.queryItems,
-            let codeItem = items.first(where: {$0.name == ConstantsName.codeString} )
-        {
-            return codeItem.value
+        if let url = navigationAction.request.url {
+            guard let presenter else { return nil }
+            return presenter.code(from: url)
         } else {
             return nil
         }
@@ -149,9 +140,15 @@ extension WebViewViewController: WKNavigationDelegate {
 // MARK: - Extension WebViewViewController: WebViewViewControllerProtocol
 
 extension WebViewViewController: WebViewViewControllerProtocol {
-    
+
     // MARK: - Delegate Properties
     func didSetDelegate(_ delegate: WebViewViewControllerDelegate?) {
         self.delegate = delegate
     }
+    
+    func load(request: URLRequest) {
+        webView.load(request)
+    }
 }
+
+

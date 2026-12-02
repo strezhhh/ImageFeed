@@ -8,26 +8,6 @@
 import Foundation
 import Logging
 
-struct ProfileResult: Codable {
-    let username: String
-    let firstName: String
-    let lastName: String?
-    let bio: String?
-    
-    private enum CodingKeys: String, CodingKey {
-        case username, bio
-        case firstName = "first_name"
-        case lastName = "last_name"
-    }
-}
-
-struct Profile {
-    var username: String
-    var name: String
-    var loginName: String
-    var bio: String?
-}
-
 final class ProfileService {
     
     // MARK: - Shared Properties
@@ -39,6 +19,7 @@ final class ProfileService {
     private var session = URLSession.shared
     private var task: URLSessionTask?
     private(set) var profile: Profile?
+    private var apiConfiguration: APIConfiguration
     
     // MARK: - Initialization
     
@@ -46,6 +27,7 @@ final class ProfileService {
         let conf = URLSessionConfiguration.default
         conf.timeoutIntervalForRequest = 10
         self.session = URLSession(configuration: conf)
+        self.apiConfiguration = APIConfiguration.standard
     }
     
     // MARK: - Methods
@@ -93,14 +75,14 @@ final class ProfileService {
     
     private func makeRequestProfile(bearer token: String) -> URLRequest? {
         guard
-            let url = URL(string: ConstantsValue.getRequestProfileDetails)
+            let url = URL(string: apiConfiguration.defaultBaseURLString + apiConfiguration.profileDetailsPath)
                 else {
-            Applogger.error("ошибка создания url из строки:  \(ConstantsValue.getRequestProfileDetails)")
-            assertionFailure("ProfileService.makeRequestProfile: ошибка создания url из строки:  \(ConstantsValue.getRequestProfileDetails)")
+            Applogger.error("ошибка создания url из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.profileDetailsPath)")
+            assertionFailure("ProfileService.makeRequestProfile: ошибка создания url из строки:  \(apiConfiguration.defaultBaseURLString + apiConfiguration.profileDetailsPath)")
             return nil
         }
         var request = URLRequest(url: url)
-        request.httpMethod = ConstantsValue.requestMethodGET
+        request.httpMethod = HTTPMethod.get
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return request
     }

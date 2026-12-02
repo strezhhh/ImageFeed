@@ -8,10 +8,6 @@
 import Foundation
 import Logging
 
-enum AuthServiceError: Error {
-    case invalidRequest
-}
-
 final class OAuth2Service {
     
     // MARK: - Properties
@@ -20,15 +16,22 @@ final class OAuth2Service {
     
     // MARK: - Private Properties
     
-    private var session = URLSession.shared
+    private var session: URLSession
     private var task: URLSessionTask?
     private var lastCode: String?
+    private let authConfiguration: AuthConfiguration
+    private let apiConfiguration: APIConfiguration
     
     // MARK: - Initialization
-    private init() {
+    private init(
+        authConfiguration: AuthConfiguration = .standard,
+        apiConfiguration: APIConfiguration = .standard
+    ) {
         let conf = URLSessionConfiguration.default
         conf.timeoutIntervalForRequest = 10
         self.session = URLSession(configuration: conf)
+        self.authConfiguration = authConfiguration
+        self.apiConfiguration = apiConfiguration
     }
     
     // MARK: - Methods
@@ -37,14 +40,14 @@ final class OAuth2Service {
     func fetchOAuthToken(code: String, completion: @escaping (Result<String, Error>) -> Void) {
         assert(Thread.isMainThread)
         guard lastCode != code else {
-            completion(.failure(AuthServiceError.invalidRequest))
+            completion(.failure(NetworkError.invalidRequest))
             return
         }
         task?.cancel()
         lastCode = code
         guard let request = makeRequestOAuthToken(code: code) else {
             Applogger.error("ошибка создания экземпляра реквеста")
-            completion(.failure(AuthServiceError.invalidRequest))
+            completion(.failure(NetworkError.invalidRequest))
             return
         }
         
@@ -68,17 +71,17 @@ final class OAuth2Service {
     // prepare a POST URLrequest to https://unsplash.com/oauth/token
     private func makeRequestOAuthToken(code: String) -> URLRequest? {
         guard
-            var urlComponents = URLComponents(string: ConstantsValue.postRequestOAuthTokenURLString)
+            var urlComponents = URLComponents(string: authConfiguration.tokenURLString)
                 else {
-            Applogger.error("ошибка создания URLComponents из строки:  \(ConstantsValue.postRequestOAuthTokenURLString)")
+            Applogger.error("ошибка создания URLComponents из строки:  \(authConfiguration.tokenURLString)")
             return nil
         }
         urlComponents.queryItems = [
-            URLQueryItem(name: ConstantsName.clientID, value: ConstantsValue.accessKey),
-            URLQueryItem(name: ConstantsName.clientSecret, value: ConstantsValue.secretKey),
-            URLQueryItem(name: ConstantsName.redirectURI, value: ConstantsValue.redirectURI),
-            URLQueryItem(name: ConstantsName.codeString, value: code),
-            URLQueryItem(name: ConstantsName.grantType, value: ConstantsValue.grantType)
+            URLQueryItem(name: RequestParameterKey.clientID, value: authConfiguration.accessKey),
+            URLQueryItem(name: RequestParameterKey.clientSecret, value: authConfiguration.secretKey),
+            URLQueryItem(name: RequestParameterKey.redirectURI, value: authConfiguration.redirectURI),
+            URLQueryItem(name: RequestParameterKey.codeString, value: code),
+            URLQueryItem(name: RequestParameterKey.grantType, value: authConfiguration.grantType)
         ]
         guard
             let urlOAuthToken = urlComponents.url
@@ -87,7 +90,7 @@ final class OAuth2Service {
             return nil
         }
         var request = URLRequest(url: urlOAuthToken)
-        request.httpMethod = ConstantsValue.requestMethodPost
+        request.httpMethod = HTTPMethod.post
         return request
     }
     
