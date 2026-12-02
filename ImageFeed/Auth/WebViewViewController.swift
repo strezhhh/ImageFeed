@@ -35,7 +35,6 @@ final class WebViewViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         webView.accessibilityIdentifier = "UnsplashWebView"
-
         presenterViewDidLoad()
         setupNavigationDelegate()
         configureBackButton()
@@ -92,7 +91,6 @@ final class WebViewViewController: UIViewController {
             target: self,
             action: #selector(backButtonTapped)
         )
-        
         backButton.tintColor = UIColor(named: colorNavBackButton)
         navigationItem.leftBarButtonItem = backButton
     }

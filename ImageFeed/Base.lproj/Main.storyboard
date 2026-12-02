@@ -287,6 +287,7 @@
                     </view>
                     <navigationItem key="navigationItem" id="Bmu-ch-gfQ"/>
                     <connections>
+                        <outlet property="backButton" destination="R2e-qO-ENs" id="KFO-WY-4jj"/>
                         <outlet property="scrollView" destination="DJ9-Wm-8QG" id="e3n-6f-G0D"/>
                         <outlet property="singleImageView" destination="XKM-So-5B1" id="ciX-ov-U8e"/>
                     </connections>

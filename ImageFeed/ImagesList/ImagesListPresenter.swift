@@ -115,7 +115,6 @@ extension ImagesListPresenter: ImagesListPresenterProtocol {
         guard photos.indices.contains(index) else {
             return
         }
-        print("qwerty \(index)")
         let photo = photos[index]
         imagesListService.changeLike(
             photoId: photo.id,

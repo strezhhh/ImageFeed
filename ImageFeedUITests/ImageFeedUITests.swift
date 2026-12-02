@@ -43,14 +43,60 @@ final class ImageFeedUITests: XCTestCase {
         
         let tablesQuery = app.tables
         let cell = tablesQuery.children(matching: .cell).element(boundBy: 0)
-        
+
         XCTAssertTrue(cell.waitForExistence(timeout: 5))
         
     }
     
     // тестируем сценарий ленты
     func testFeed() throws {
+        sleep(2)
+        let tablesQuery = app.tables
+        sleep(2)
+        let cell = tablesQuery.children(matching: .cell).element(boundBy: 0)
+        cell.swipeUp()
+        sleep(2)
+
         
+        let cellToLike = tablesQuery.children(matching: .cell).element(boundBy: 0)
+        
+        sleep(2)
+
+        let likeYes = cellToLike.buttons["Active"]
+        let likeNo = cellToLike.buttons["noActive"]
+        
+        if likeYes.exists {
+            likeYes.tap()
+            XCTAssertTrue(likeNo.waitForExistence(timeout: 3))
+
+        } else {
+            likeNo.tap()
+        }
+        
+        sleep(3)
+        
+        if likeNo.exists {
+            likeNo.tap()
+            XCTAssertTrue(likeYes.waitForExistence(timeout: 3))
+        } else {
+            likeYes.tap()
+        }
+        
+        sleep(2)
+        cellToLike.tap()
+        sleep(2)
+
+        let image = app.scrollViews.images.element(boundBy: 0)
+        image.pinch(withScale: 3, velocity: 1)
+        sleep(2)
+        image.pinch(withScale: 0.5, velocity: -1)
+
+        print(app.debugDescription)
+
+        let backButton = app.buttons["navBackButton"]
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5))
+        backButton.tap()
+                
     }
     
     // тестируем сценарий профиля

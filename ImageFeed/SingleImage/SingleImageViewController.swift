@@ -15,6 +15,7 @@ final class SingleImageViewController: UIViewController {
     
     @IBOutlet private var singleImageView: UIImageView!
     @IBOutlet private var scrollView: UIScrollView!
+    @IBOutlet weak var backButton: UIButton!
     
     // MARK: - Properties
     
@@ -38,6 +39,7 @@ final class SingleImageViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        backButton.accessibilityIdentifier = "navBackButton"
         setupSingleImageView()
         setupScrollView()
     }
