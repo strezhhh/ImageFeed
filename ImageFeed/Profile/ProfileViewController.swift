@@ -156,6 +156,8 @@ final class ProfileViewController: UIViewController {
         exitButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20).isActive = true
         guard let avatarImageView else { return }
         exitButton.centerYAnchor.constraint(equalTo: avatarImageView.centerYAnchor).isActive = true
+        exitButton.accessibilityIdentifier = "logoutButton"
+
     }
     
     // Метод установит лейбл юзернейм
